@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Permainan Menyusun Kata - Kompetisi Dua Pemain</title>
+<style>
+  body{
+    font-family: Arial, Helvetica, sans-serif;
+    background:#f5f7fa;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    margin:0;
+    padding:20px;
+  }
+  .game-container {
+    display: flex;
+    width: 100%;
+    max-width: 1200px;
+    gap: 30px;
+  }
+  .game-box{
+    background:#fff;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 4px 18px rgba(0,0,0,.15);
+    text-align:center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .game-box.player1 {
+    border-top: 5px solid #3f72af;
+  }
+  .game-box.player2 {
+    border-top: 5px solid #10b981;
+  }
+  .game-box.active {
+    box-shadow:0 0 20px rgba(0,0,0,0.2);
+    transform: scale(1.02);
+    transition: all 0.3s ease;
+  }
+  h1{margin-top:0;font-size:1.5em}
+  .player-indicator {
+    font-weight: bold;
+    margin-bottom: 10px;
+    font-size: 1.2em;
+  }
+  .player1 .player-indicator {
+    color: #3f72af;
+  }
+  .player2 .player-indicator {
+    color: #10b981;
+  }
+  .clue{margin:10px 0 20px;font-size:1.1em;color:#444}
+  .letters-wrapper{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:20px}
+  .letter{
+    background:#3f72af;
+    color:#fff;
+    border:none;
+    font-size:1.3em;
+    padding:10px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    user-select:none;
+    transition:background .2s;
+  }
+  .player2 .letter {
+    background:#10b981;
+  }
+  .letter:hover{background:#2c5aa0}
+  .player2 .letter:hover{background:#059669}
+  .letter.used{background:#d9e2ec;color:#7a8ca0;cursor:not-allowed}
+  .answer-box{
+    min-height:44px;
+    border:2px dashed #a7c5eb;
+    border-radius:6px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    margin-bottom:20px;
+    padding:6px;
+  }
+  .player2 .answer-box {
+    border-color: #a7e5c5;
+  }
+  .answer-char{
+    background:#dbeafe;
+    padding:6px 10px;
+    border-radius:4px;
+    font-size:1.2em;
+    position:relative;
+  }
+  .player2 .answer-char {
+    background:#d1fae5;
+  }
+  .answer-char .close{
+    position:absolute;
+    top:-6px;
+    right:-6px;
+    background:#ef4444;
+    color:#fff;
+    border-radius:50%;
+    width:18px;height:18px;
+    font-size:12px;
+    line-height:18px;
+    cursor:pointer;
+  }
+  .btn{
+    background:#3f72af;
+    color:#fff;
+    border:none;
+    padding:10px 18px;
+    font-size:1em;
+    border-radius:6px;
+    cursor:pointer;
+    margin:4px;
+  }
+  .player2 .btn {
+    background:#10b981;
+  }
+  .btn:hover{background:#2c5aa0}
+  .player2 .btn:hover{background:#059669}
+  .btn:disabled{background:#94a3b8;cursor:not-allowed}
+  .score{margin-top:15px;font-size:1em;color:#333}
+  .finish-msg{font-size:1.2em;margin-top:10px;color:#10b981}
+  .timer {
+    font-size: 1.2em;
+    margin: 10px 0;
+    font-weight: bold;
+  }
+  .game-controls {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .winner-announcement {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    text-align: center;
+    z-index: 1000;
+    display: none;
+  }
+  .winner-announcement h2 {
+    margin-top: 0;
+    font-size: 2em;
+  }
+  .overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+    display: none;
+  }
+  .question-counter {
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <div class="game-box player1" id="player1Box">
+    <div class="player-indicator">Pemain 1</div>
+    <h1>🧩 Susun Kata</h1>
+    <div class="question-counter" id="questionCounter1">Soal 1 dari 10</div>
+    <div class="clue" id="clue1">Loading…</div>
+    <div class="timer" id="timer1">Waktu: 0s</div>
+
+    <div class="letters-wrapper" id="letters1"></div>
+
+    <div class="answer-box" id="answerBox1"></div>
+
+    <button class="btn" id="checkBtn1" onclick="checkAnswer(1)">Periksa</button>
+    <button class="btn" id="skipBtn1" onclick="skipQuestion(1)">Lewati</button>
+
+    <div class="score">Skor: <span id="score1">0</span> / <span id="total1">0</span></div>
+    <div class="finish-msg" id="finishMsg1"></div>
+  </div>
+
+  <div class="game-box player2" id="player2Box">
+    <div class="player-indicator">Pemain 2</div>
+    <h1>🧩 Susun Kata</h1>
+    <div class="question-counter" id="questionCounter2">Soal 1 dari 10</div>
+    <div class="clue" id="clue2">Loading…</div>
+    <div class="timer" id="timer2">Waktu: 0s</div>
+
+    <div class="letters-wrapper" id="letters2"></div>
+
+    <div class="answer-box" id="answerBox2"></div>
+
+    <button class="btn" id="checkBtn2" onclick="checkAnswer(2)">Periksa</button>
+    <button class="btn" id="skipBtn2" onclick="skipQuestion(2)">Lewati</button>
+
+    <div class="score">Skor: <span id="score2">0</span> / <span id="total2">0</span></div>
+    <div class="finish-msg" id="finishMsg2"></div>
+  </div>
+</div>
+
+<div class="game-controls">
+  <button class="btn" onclick="startGame()">Mulai Permainan</button>
+  <button class="btn" onclick="resetGame()">Reset Permainan</button>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="winner-announcement" id="winnerAnnouncement">
+  <h2 id="winnerTitle">Permainan Selesai!</h2>
+  <p id="winnerMessage"></p>
+  <button class="btn" onclick="resetGame()">Main Lagi</button>
+</div>
+
+<script>
+/********************************************************************
+ * 1. DATA SOAL: tambahkan/ubah sesuka hati
+ *    struktur: {answer:"kunciJawaban", clue:"petunjuk"}
+ *******************************************************************/
+const questions = [
+  {answer: "MUHAMMAD", clue: "Penutup para nabi"},
+  {answer: "USMAN", clue: "Kholifah ke tiga"},
+  {answer: "UMAR", clue: "Kholifah ke dua"},
+  {answer: "MADANIYAH", clue: "Golongan surat yang diturunkan setelah nabi hijrah"},
+  {answer: "HIJRIYAH", clue: "Nama kalender Islam"},
+  {answer: "ABUBAKAR", clue: "Kholifah pertama"},
+  {answer: "MUHAJIRIN", clue: "Sahabat yang ikut nabi hijrah"},
+  {answer: "ANSOR", clue: "Sahabat yang menyambut kedatangan nabi di Madinah"},
+  {answer: "YASTRIB", clue: "Nama Madinah sebelumnya"},
+  {answer: "MUSYRIK", clue: "Orang yang menyembah selain Allah"}
+];
+
+/********************************************************************
+ * 2. VARIABEL GLOBAL
+ *******************************************************************/
+let gameStarted = false;
+let player1State = {
+  currentIndex: 0,
+  score: 0,
+  currentAnswer: "",
+  shuffledArr: [],
+  timeElapsed: 0,
+  timerInterval: null,
+  questionsAnswered: 0
+};
+
+let player2State = {
+  currentIndex: 0,
+  score: 0,
+  currentAnswer: "",
+  shuffledArr: [],
+  timeElapsed: 0,
+  timerInterval: null,
+  questionsAnswered: 0
+};
+
+/********************************************************************
+ * 3. FUNGSI INISIALISASI PERMAINAN
+ *******************************************************************/
+function initGame() {
+  // Reset kedua pemain
+  resetPlayerState(player1State, 1);
+  resetPlayerState(player2State, 2);
+  
+  // Tampilkan pesan awal
+  document.getElementById("clue1").textContent = "Klik 'Mulai Permainan' untuk memulai";
+  document.getElementById("clue2").textContent = "Klik 'Mulai Permainan' untuk memulai";
+  
+  // Nonaktifkan tombol sebelum game dimulai
+  document.getElementById("checkBtn1").disabled = true;
+  document.getElementById("skipBtn1").disabled = true;
+  document.getElementById("checkBtn2").disabled = true;
+  document.getElementById("skipBtn2").disabled = true;
+}
+
+function resetPlayerState(playerState, playerNum) {
+  playerState.currentIndex = 0;
+  playerState.score = 0;
+  playerState.currentAnswer = "";
+  playerState.shuffledArr = [];
+  playerState.timeElapsed = 0;
+  playerState.questionsAnswered = 0;
+  
+  // Hapus timer jika ada
+  if (playerState.timerInterval) {
+    clearInterval(playerState.timerInterval);
+    playerState.timerInterval = null;
+  }
+  
+  // Update UI
+  document.getElementById(`score${playerNum}`).textContent = playerState.score;
+  document.getElementById(`total${playerNum}`).textContent = questions.length;
+  document.getElementById(`finishMsg${playerNum}`).textContent = "";
+  document.getElementById(`answerBox${playerNum}`).innerHTML = "";
+  document.getElementById(`letters${playerNum}`).innerHTML = "";
+  document.getElementById(`timer${playerNum}`).textContent = "Waktu: 0s";
+  document.getElementById(`questionCounter${playerNum}`).textContent = `Soal 1 dari ${questions.length}`;
+}
+
+function startGame() {
+  gameStarted = true;
+  
+  // Reset kedua pemain
+  resetPlayerState(player1State, 1);
+  resetPlayerState(player2State, 2);
+  
+  // Aktifkan tombol
+  document.getElementById("checkBtn1").disabled = false;
+  document.getElementById("skipBtn1").disabled = false;
+  document.getElementById("checkBtn2").disabled = false;
+  document.getElementById("skipBtn2").disabled = false;
+  
+  // Muat soal untuk kedua pemain
+  loadQuestion(1);
+  loadQuestion(2);
+  
+  // Tandai kedua pemain sebagai aktif
+  document.getElementById("player1Box").classList.add("active");
+  document.getElementById("player2Box").classList.add("active");
+}
+
+function loadQuestion(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Jika sudah menjawab semua soal
+  if (playerState.questionsAnswered >= questions.length) {
+    endGameForPlayer(playerNum);
+    return;
+  }
+  
+  const soal = questions[playerState.currentIndex];
+  document.getElementById(`clue${playerNum}`).textContent = soal.clue;
+  document.getElementById(`finishMsg${playerNum}`).textContent = "";
+  document.getElementById(`answerBox${playerNum}`).innerHTML = "";
+  playerState.currentAnswer = "";
+  
+  // Update counter soal
+  document.getElementById(`questionCounter${playerNum}`).textContent = 
+    `Soal ${playerState.questionsAnswered + 1} dari ${questions.length}`;
+  
+  // Buat huruf acak
+  playerState.shuffledArr = soal.answer.split("").sort(() => Math.random() - 0.5);
+  renderLetters(playerNum);
+  
+  // Mulai timer
+  startTimer(playerNum);
+}
+
+function renderLetters(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  const wrap = document.getElementById(`letters${playerNum}`);
+  wrap.innerHTML = "";
+  
+  playerState.shuffledArr.forEach((huruf, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "letter";
+    btn.textContent = huruf;
+    btn.dataset.index = idx;
+    btn.onclick = () => selectLetter(playerNum, idx);
+    wrap.appendChild(btn);
+  });
+}
+
+/********************************************************************
+ * 4. INTERAKSI USER: klik huruf → masuk kotak jawaban
+ *******************************************************************/
+function selectLetter(playerNum, idx) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Jika huruf sudah dipakai, abaikan
+  if (playerState.shuffledArr[idx] === "") return;
+  
+  // Masukkan ke currentAnswer
+  playerState.currentAnswer += playerState.shuffledArr[idx];
+  
+  // Tandai huruf sudah dipakai
+  playerState.shuffledArr[idx] = "";
+  
+  renderLetters(playerNum);
+  renderAnswerBox(playerNum);
+}
+
+function renderAnswerBox(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  const box = document.getElementById(`answerBox${playerNum}`);
+  box.innerHTML = "";
+  
+  playerState.currentAnswer.split("").forEach((char, i) => {
+    const span = document.createElement("span");
+    span.className = "answer-char";
+    span.textContent = char;
+    
+    const close = document.createElement("span");
+    close.className = "close";
+    close.textContent = "×";
+    close.onclick = () => removeChar(playerNum, i);
+    
+    span.appendChild(close);
+    box.appendChild(span);
+  });
+}
+
+function removeChar(playerNum, i) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Kembalikan huruf ke array shuffled
+  const char = playerState.currentAnswer[i];
+  playerState.currentAnswer = playerState.currentAnswer.slice(0, i) + playerState.currentAnswer.slice(i + 1);
+  
+  // Masukkan kembali ke posisi kosong pertama
+  for (let j = 0; j < playerState.shuffledArr.length; j++) {
+    if (playerState.shuffledArr[j] === "") {
+      playerState.shuffledArr[j] = char;
+      break;
+    }
+  }
+  
+  renderLetters(playerNum);
+  renderAnswerBox(playerNum);
+}
+
+/********************************************************************
+ * 5. CEK JAWABAN & SOAL BERIKUTNYA
+ *******************************************************************/
+function checkAnswer(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  if (playerState.currentAnswer === questions[playerState.currentIndex].answer) {
+    playerState.score++;
+    document.getElementById(`score${playerNum}`).textContent = playerState.score;
+    document.getElementById(`finishMsg${playerNum}`).textContent = "✅ Benar!";
+    
+    // Hentikan timer
+    clearInterval(playerState.timerInterval);
+    
+    // Lanjut ke soal berikutnya setelah delay
+    setTimeout(() => {
+      nextQuestion(playerNum);
+    }, 1500);
+  } else {
+    document.getElementById(`finishMsg${playerNum}`).textContent = "❌ Coba lagi…";
+  }
+}
+
+function skipQuestion(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Hentikan timer
+  clearInterval(playerState.timerInterval);
+  
+  // Lanjut ke soal berikutnya
+  nextQuestion(playerNum);
+}
+
+function nextQuestion(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Reset timer
+  playerState.timeElapsed = 0;
+  
+  // Increment counter soal yang dijawab
+  playerState.questionsAnswered++;
+  
+  // Pindah ke soal berikutnya
+  playerState.currentIndex = (playerState.currentIndex + 1) % questions.length;
+  
+  // Muat soal baru
+  loadQuestion(playerNum);
+}
+
+function startTimer(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Hentikan timer yang lama jika ada
+  if (playerState.timerInterval) {
+    clearInterval(playerState.timerInterval);
+  }
+  
+  // Reset waktu
+  playerState.timeElapsed = 0;
+  document.getElementById(`timer${playerNum}`).textContent = "Waktu: 0s";
+  
+  // Mulai timer baru
+  playerState.timerInterval = setInterval(() => {
+    playerState.timeElapsed++;
+    document.getElementById(`timer${playerNum}`).textContent = `Waktu: ${playerState.timeElapsed}s`;
+  }, 1000);
+}
+
+function endGameForPlayer(playerNum) {
+  const playerState = playerNum === 1 ? player1State : player2State;
+  
+  // Hentikan timer
+  clearInterval(playerState.timerInterval);
+  
+  // Tampilkan pesan selesai
+  document.getElementById(`clue${playerNum}`).textContent = "Permainan selesai!";
+  document.getElementById(`letters${playerNum}`).innerHTML = "";
+  document.getElementById(`answerBox${playerNum}`).innerHTML = "";
+  document.getElementById(`finishMsg${playerNum}`).textContent = 
+    `Skor akhir: ${playerState.score} / ${questions.length}.`;
+  
+  // Nonaktifkan tombol
+  document.getElementById(`checkBtn${playerNum}`).disabled = true;
+  document.getElementById(`skipBtn${playerNum}`).disabled = true;
+  
+  // Hapus kelas aktif
+  document.getElementById(`player${playerNum}Box`).classList.remove("active");
+  
+  // Cek apakah kedua pemain sudah selesai
+  if (player1State.questionsAnswered >= questions.length && player2State.questionsAnswered >= questions.length) {
+    announceWinner();
+  }
+}
+
+function announceWinner() {
+  const overlay = document.getElementById("overlay");
+  const announcement = document.getElementById("winnerAnnouncement");
+  const title = document.getElementById("winnerTitle");
+  const message = document.getElementById("winnerMessage");
+  
+  overlay.style.display = "block";
+  announcement.style.display = "block";
+  
+  if (player1State.score > player2State.score) {
+    title.textContent = "🏆 Pemain 1 Menang!";
+    message.textContent = `Skor: Pemain 1 (${player1State.score}/${questions.length}) vs Pemain 2 (${player2State.score}/${questions.length})`;
+  } else if (player2State.score > player1State.score) {
+    title.textContent = "🏆 Pemain 2 Menang!";
+    message.textContent = `Skor: Pemain 2 (${player2State.score}/${questions.length}) vs Pemain 1 (${player1State.score}/${questions.length})`;
+  } else {
+    title.textContent = "🤝 Seri!";
+    message.textContent = `Kedua pemain mendapat skor yang sama: ${player1State.score}/${questions.length}`;
+  }
+}
+
+function resetGame() {
+  // Sembunyikan pengumuman pemenang
+  document.getElementById("overlay").style.display = "none";
+  document.getElementById("winnerAnnouncement").style.display = "none";
+  
+  // Reset game
+  gameStarted = false;
+  initGame();
+}
+
+// Inisialisasi game saat halaman dibuka
+initGame();
+</script>
+</body>
+</html>
